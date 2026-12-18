@@ -1,8 +1,4 @@
-# Simple Forensic Face Authentication & Noise Analysis
-
-**Forensic Analysis Project — Dr. Mohamed Yas**
-
-A clean, easy-to-understand Face Recognition project built with **Python, Streamlit, and OpenCV/DeepFace** that covers every requirement of the project:
+# ط
 
 1. **Face Enrollment & Identification (1:N):** Recognize who a person is from an image against `database/`.
 2. **Face Verification (1:1):** Determine whether a person is **Authenticated** or **Not Authenticated** using a tunable threshold.
@@ -29,5 +25,3 @@ Forensic-Face-Auth-Simple/
 pip install -r requirements.txt
 streamlit run app.py
 ```
-
-*(By default it runs immediately using OpenCV with zero heavy model downloads; if `deepface` is installed, it switches to DeepFace ArcFace automatically.)*

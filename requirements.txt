@@ -1,0 +1,10 @@
+streamlit
+opencv-python
+numpy
+pandas
+Pillow
+matplotlib
+
+# Optional: uncomment to use DeepFace neural embeddings instead of OpenCV fallback
+# deepface
+# tf-keras

@@ -1,20 +1,7 @@
-# Python
 __pycache__/
 *.pyc
-*.pyo
-
-# Virtual environment
 venv/
-.env
-
-# Models / datasets (usually large)
-models/
-data/
-
-# IDE
+.venv/
+auth_log.json
 .vscode/
-.idea/
-
-# OS
 .DS_Store
-	

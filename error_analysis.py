@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
+import cv2
 import numpy as np
 import pandas as pd
 
@@ -121,6 +122,7 @@ def run_noise_experiment(
     for ntype in noise_types:
         for lvl in levels:
             ta = fr = fa = tr = no_face = 0
+            recognition_failures = incorrect_predictions = correct_predictions = 0
             psnrs, gen_scores = [], []
 
             for u in users:
@@ -128,14 +130,33 @@ def run_noise_experiment(
                 noisy_img = apply_noise(clean_img, ntype, lvl)
                 psnrs.append(calculate_psnr(clean_img, noisy_img))
 
-                probe_vec, face_ok = extract_embedding(noisy_img)
-                if not face_ok:
+                try:
+                    probe_vec, face_ok = extract_embedding(noisy_img)
+                except cv2.error as e:
+                    print(f"Detection error: {e}")
+                    probe_vec, face_ok = None, False
+
+                if not face_ok or probe_vec is None:
                     no_face += 1
+                    fr += 1
+                    continue
+
+                identity_scores = {
+                    candidate: compare_embeddings(probe_vec, gallery[candidate]["vec"])
+                    for candidate in users
+                }
+                predicted_user = max(identity_scores, key=identity_scores.get)
+                if identity_scores[predicted_user] < thr:
+                    recognition_failures += 1
+                elif predicted_user == u:
+                    correct_predictions += 1
+                else:
+                    incorrect_predictions += 1
 
                 # 1. Genuine check (same user: noisy probe vs clean enrolled image)
                 gen_score = compare_embeddings(probe_vec, gallery[u]["vec"])
                 gen_scores.append(gen_score)
-                if face_ok and gen_score >= thr:
+                if gen_score >= thr:
                     ta += 1
                 else:
                     fr += 1
@@ -145,7 +166,7 @@ def run_noise_experiment(
                 if other_users:
                     for other in other_users:
                         imp_score = compare_embeddings(probe_vec, gallery[other]["vec"])
-                        if face_ok and imp_score >= thr:
+                        if imp_score >= thr:
                             fa += 1
                         else:
                             tr += 1
@@ -169,12 +190,16 @@ def run_noise_experiment(
                 "Noise Type": NOISE_TYPES.get(ntype, ntype),
                 "Noise Level": round(float(lvl), 2),
                 "PSNR (dB)": round(float(np.mean(psnrs)), 2),
-                "Avg Genuine Score": round(float(np.mean(gen_scores)), 3),
+                "Avg Genuine Score": round(float(np.mean(gen_scores)), 3) if gen_scores else float("nan"),
                 "Accuracy (%)": round(accuracy, 1),
                 "Error Rate (%)": round(error_rate, 1),
                 "FAR (%)": round(far, 1),
                 "FRR (%)": round(frr, 1),
                 "No-Face Errors": no_face,
+                "Face Detection Failures": no_face,
+                "Face Recognition Failures": recognition_failures,
+                "Incorrect Identity Predictions": incorrect_predictions,
+                "Correct Identity Predictions": correct_predictions,
             })
 
     return pd.DataFrame(rows)
